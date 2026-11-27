@@ -1,0 +1,21 @@
+{
+  "name": "tutorai",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "account_id": "ef572a43b5b94f3010837bf09636c0a1",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tutorai-lessons",
+      "database_id": "27f77bcf-931f-45e1-b1ca-6932138fcfb8",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "preview_urls": false
+}

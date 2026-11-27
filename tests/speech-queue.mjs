@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const code=ts.transpile(readFileSync('app/speech-queue.ts','utf8'),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022});
+const {SpeechQueue}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const q=new SpeechQueue();let count=0,finish;
+const load=()=>{count++;return new Promise(r=>finish=r)};
+const a=q.get('a',load),b=q.get('a',load);assert.equal(a,b);await Promise.resolve();assert.equal(count,1);finish('audio');assert.equal(await a,'audio');assert.equal(await q.get('a',load),'audio');assert.equal(count,1);
+let signal,end;const stale=q.get('b',s=>{signal=s;return new Promise(r=>end=r)});await Promise.resolve();q.cancel();assert.equal(signal.aborted,true);const fresh=q.get('b',async()=> 'new');end('old');await assert.rejects(stale,{name:'AbortError'});assert.equal(await fresh,'new');assert.equal(await q.get('b',load),'new');
+await assert.rejects(q.get('error',async()=>{throw Error('quota')}));assert.equal(await q.get('error',async()=> 'retry'),'retry');
+console.log('Speech prefetch deduplication, cache, interruption, stale result isolation and retry passed.');
+const {preloadSpeech}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+let running=0,peak=0;const prepared=[],progress=[];
+await preloadSpeech(['intro','step1','step1','step2'],async text=>{running++;peak=Math.max(peak,running);await new Promise(r=>setTimeout(r,2));prepared.push(text);running--},(done,total)=>progress.push([done,total]),()=>false);
+assert.equal(peak,2);assert.deepEqual(prepared.sort(),['intro','step1','step2']);assert.deepEqual(progress.at(-1),[3,3]);
+await assert.rejects(preloadSpeech(['intro'],async()=>{},()=>{},()=>true),{name:'AbortError'});
+console.log('Lesson preload concurrency, deduplication, completion and cancellation passed.');

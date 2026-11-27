@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const js=ts.transpile(readFileSync('app/board-format.ts','utf8'),{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022});
+const {parseBoard,boardReveal}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+assert.deepEqual(parseBoard('Limit: frac{x² − 49}{x − 7} = 14'),['Limit: ',{top:'x² − 49',bottom:'x − 7'},' = 14']);
+assert.deepEqual(parseBoard('frac{1}{frac{x}{2}}'),[{top:'1',bottom:'frac{x}{2}'}]);
+assert.deepEqual(parseBoard('No fractions'),['No fractions']);
+assert.deepEqual(parseBoard('frac{incomplete'),['frac{incomplete']);
+const full='Result: frac{0}{0}';assert.equal(boardReveal(full,12),'Result: ');assert.equal(boardReveal(full,full.length),full);
+console.log('Fraction grouping, nested fractions, plain text and animation checks passed.');

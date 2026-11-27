@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const ownerModule='data:text/javascript;base64,'+Buffer.from(ts.transpile(readFileSync('app/owner-access.ts','utf8'),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022})).toString('base64');
+let src=readFileSync('app/api/tutor/route.ts','utf8').replace("'../../owner-access'",JSON.stringify(ownerModule)).replace("import {getChatGPTUser} from '../../chatgpt-auth';",'const getChatGPTUser=async()=>globalThis.testUser;');
+const code=ts.transpile(src,{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022});
+const {GET,POST}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+globalThis.testUser=null;assert.equal((await (await GET()).json()).signedIn,false);assert.equal((await POST(new Request('https://example.test',{method:'POST'}))).status,401);
+globalThis.testUser={fullName:'Test Student',displayName:'Test Student'};const r=await GET();assert.equal(r.headers.get('Cache-Control'),'no-store');assert.equal((await r.json()).accountName,'Test Student');delete globalThis.testUser;
+console.log('Account requirement and account-name lookup passed.');

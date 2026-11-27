@@ -1,0 +1,13 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {BookOpen,Trash2,ArrowUpRight} from 'lucide-react';
+import type {SavedContent} from './saved-lesson';
+type Row={id:string;title:string;mode:string;createdAt:number};
+export default function MyLessons({onOpen}:{onOpen:(data:SavedContent,id:string)=>void}){
+ const [rows,setRows]=useState<Row[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(''),[confirm,setConfirm]=useState('');
+ async function load(){setLoading(true);setError('');try{const r=await fetch('/api/lessons');const d:any=await r.json();if(!r.ok)throw Error(d.error);setRows(d.lessons)}catch(e:any){setError(e.message||'Could not load lessons.')}finally{setLoading(false)}}
+ useEffect(()=>{void load()},[]);
+ async function open(id:string){setBusy(id);setError('');try{const r=await fetch('/api/lessons?id='+encodeURIComponent(id));const d:any=await r.json();if(!r.ok)throw Error(d.error);onOpen(d,id)}catch(e:any){setError(e.message||'Could not open lesson.')}finally{setBusy('')}}
+ async function remove(id:string){setBusy(id);setError('');try{const r=await fetch('/api/lessons?id='+encodeURIComponent(id),{method:'DELETE'});const d:any=await r.json();if(!r.ok)throw Error(d.error);setRows(prev=>prev.filter(row=>row.id!==id));setConfirm('')}catch(e:any){setError(e.message||'Could not delete lesson.')}finally{setBusy('')}}
+ return <section className="savedpage"><p className="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h1>My Lessons</h1><p className="savedintro">Your saved whiteboards and explanations, all in one place.</p>{error&&<div role="alert" className="savederror">{error} <button onClick={load}>Retry</button></div>}{loading?<p role="status">Loading your lessons…</p>:!rows.length&&!error?<div className="savedempty"><BookOpen size={38}/><h2>Your next discovery belongs here.</h2><p>Start a lesson, then select <strong>Save lesson</strong> on the whiteboard.</p></div>:<div className="savedgrid">{rows.map(row=><article key={row.id}><small>{row.mode} · {new Date(row.createdAt).toLocaleDateString()}</small><h2>{row.title}</h2>{confirm===row.id?<div className="deleteconfirm"><p>Delete this saved lesson? This cannot be undone.</p><button disabled={!!busy} onClick={()=>remove(row.id)}>Delete lesson</button><button disabled={!!busy} onClick={()=>setConfirm('')}>Keep lesson</button></div>:<div className="savedactions"><button disabled={!!busy} onClick={()=>open(row.id)}>{busy===row.id?'Opening…':'Open lesson'}<ArrowUpRight size={17}/></button><button disabled={!!busy} aria-label={'Delete '+row.title} onClick={()=>setConfirm(row.id)}><Trash2 size={18}/></button></div>}</article>)}</div>}</section>
+}
